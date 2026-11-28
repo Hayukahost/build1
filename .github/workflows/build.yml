@@ -6,22 +6,23 @@ on:
   workflow_dispatch:
     inputs:
       jobId:
-        description: 'ID Job'
+        description: 'ID Job dari Bot'
         required: false
       userId:
-        description: 'ID User'
+        description: 'ID User Telegram'
         required: false
       payload:
-        description: 'Payload Data'
+        description: 'Data Payload'
         required: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Memastikan semua perintah dijalankan di folder utama (root)
+    
+    # KUNCI UTAMANYA DI SINI: Paksa masuk ke folder yang dibuat oleh bot
     defaults:
       run:
-        working-directory: .
+        working-directory: archiveNew 
 
     steps:
       - name: Checkout repository
@@ -40,10 +41,10 @@ jobs:
           channel: 'stable'
           cache: true
 
-      # Langkah ini untuk ngecek apakah pubspec.yaml ada atau tidak
+      # Langkah untuk ngecek apakah file benar-benar ada di dalam folder archiveNew
       - name: Cek Isi Folder (Debug)
         run: |
-          echo "Daftar file di folder ini:"
+          echo "Daftar file di dalam folder ini:"
           ls -la
           echo "Mencari pubspec.yaml:"
           find . -name "pubspec.yaml"
