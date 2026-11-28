@@ -172,6 +172,69 @@ jobs:
           PY
           echo "PROJECT_ROOT=$RUNNER_TEMP/web_project" >> "$GITHUB_ENV"
 
+
+      - name: Auto-fix Android Gradle versions
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("${{ env.PROJECT_ROOT }}")
+          android = root / "android"
+          if not android.is_dir():
+              raise SystemExit("Folder android/ tidak ditemukan pada project Flutter.")
+
+          changed = []
+          # Flutter stable 3.50 template toolchain: AGP 9.3.1 + Gradle 9.5.0.
+          for wrapper in android.rglob("gradle-wrapper.properties"):
+              text = wrapper.read_text(encoding="utf-8")
+              updated = re.sub(
+                  r"distributionUrl\s*=\s*.*gradle-[0-9][^/\\]*-(?:all|bin)\.zip",
+                  "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip",
+                  text
+              )
+              if updated != text:
+                  wrapper.write_text(updated, encoding="utf-8")
+                  changed.append(str(wrapper.relative_to(root)))
+
+          gradle_files = list(android.rglob("*.gradle")) + list(android.rglob("*.gradle.kts"))
+          for path in gradle_files:
+              text = path.read_text(encoding="utf-8")
+              updated = text
+
+              # Plugin DSL declarations in settings.gradle(.kts)/build.gradle(.kts).
+              updated = re.sub(
+                  r"(id\s*\(?\s*['\\"]com\.android\.(?:application|library|test|dynamic-feature)['\\"]\s*\)?\s*version\s*['\\"])[^'\\"]+(['\\"])",
+                  r"\g<1>9.3.1\g<2>", updated
+              )
+              updated = re.sub(
+                  r"(id\s*\(?\s*['\\"]org\.jetbrains\.kotlin\.(?:android|jvm|multiplatform)['\\"]\s*\)?\s*version\s*['\\"])[^'\\"]+(['\\"])",
+                  r"\g<1>2.4.20\g<2>", updated
+              )
+
+              # Legacy buildscript classpath declarations.
+              updated = re.sub(
+                  r"(com\.android\.tools\.build:gradle:)[0-9][A-Za-z0-9.+_-]*",
+                  r"\g<1>9.3.1", updated
+              )
+              updated = re.sub(
+                  r"(ext\.kotlin_version\s*=\s*['\\"])[^'\\"]+(['\\"])",
+                  r"\g<1>2.4.20\g<2>", updated
+              )
+
+              if updated != text:
+                  path.write_text(updated, encoding="utf-8")
+                  changed.append(str(path.relative_to(root)))
+
+          print("Auto-fix Android Gradle selesai.")
+          print("File diperbarui:")
+          for item in changed:
+              print(" -", item)
+          print("Target toolchain: Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20")
+          PY
+
       - name: Validate Flutter project
         shell: bash
         run: |
