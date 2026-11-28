@@ -6,48 +6,54 @@ on:
   workflow_dispatch:
     inputs:
       jobId:
-        description: 'ID Job dari Bot'
+        description: 'ID Job'
         required: false
       userId:
-        description: 'ID User Telegram'
+        description: 'ID User'
         required: false
       payload:
-        description: 'Data Payload'
+        description: 'Payload Data'
         required: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Memastikan semua perintah dijalankan di folder utama (root)
+    defaults:
+      run:
+        working-directory: .
 
     steps:
-      # 1. Ambil kode dari repo
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Setup Java (wajib untuk Android build)
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
 
-      # 3. Setup Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.19.0' # Ganti jika versi Flutter kamu berbeda
+          flutter-version: '3.19.0'
           channel: 'stable'
           cache: true
 
-      # 4. Ambil dependencies
+      # Langkah ini untuk ngecek apakah pubspec.yaml ada atau tidak
+      - name: Cek Isi Folder (Debug)
+        run: |
+          echo "Daftar file di folder ini:"
+          ls -la
+          echo "Mencari pubspec.yaml:"
+          find . -name "pubspec.yaml"
+
       - name: Install dependencies
         run: flutter pub get
 
-      # 5. Build APK (release)
       - name: Build APK
         run: flutter build apk --release
 
-      # 6. Upload hasil APK agar bisa di-download
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
