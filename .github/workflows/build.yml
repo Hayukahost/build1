@@ -3,7 +3,17 @@ name: Build Flutter APK
 on:
   push:
     branches: [ "main", "master" ]
-  workflow_dispatch: # Memungkinkan build manual lewat tombol di web GitHub
+  workflow_dispatch:
+    inputs:
+      jobId:
+        description: 'ID Job dari Bot'
+        required: false
+      userId:
+        description: 'ID User Telegram'
+        required: false
+      payload:
+        description: 'Data Payload'
+        required: false
 
 jobs:
   build:
@@ -25,7 +35,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.19.0' # Ganti dengan versi Flutter yang kamu pakai
+          flutter-version: '3.19.0' # Ganti jika versi Flutter kamu berbeda
           channel: 'stable'
           cache: true
 
